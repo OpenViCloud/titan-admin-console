@@ -24,7 +24,8 @@ function linkHref(rel: string): string | null {
 // nginx.admin.conf lets browsers and Cloudflare keep a .png for a year, so an icon whose bytes change must
 // change URL. The hash is in the file name, not in a query: nginx ignores a query, so a portal that is
 // not yet the new one would answer a new query URL with the old bytes, kept for a year; a new file
-// name it does not have gets a 404, which nginx sends with no cache header.
+// name it does not have gets a 404, which nginx sends with no cache header, so Cloudflare keeps it
+// only for its short default and the icon comes back by itself.
 function iconFile(kind: string): string {
   const names = readdirSync(publicDir).filter((name) => new RegExp(`^${kind}(-[0-9a-f]{12})?\\.png$`).test(name))
   expect(names, kind).toHaveLength(1)
