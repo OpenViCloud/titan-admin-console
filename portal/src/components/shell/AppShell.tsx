@@ -14,6 +14,7 @@ import type { ThemeChoice } from '@/lib/theme'
 import { useLang, useT } from '@/i18n/LanguageContext'
 import type { Messages } from '@/i18n/en'
 import type { Lang } from '@/i18n/lang'
+import { BRAND_MARK_SRC } from '@/lib/brandIcon'
 
 export interface NavEntry {
   to: string
@@ -62,7 +63,7 @@ function languageOptions(t: Messages): { value: Lang; label: string }[] {
 
 // titan-ops features/public-site/design.md#brand-icon
 function BrandMark() {
-  return <img src="/brand-mark.png" alt="" width={28} height={28} className="h-7 w-7 flex-shrink-0 rounded-lg" />
+  return <img src={BRAND_MARK_SRC} alt="" width={28} height={28} className="h-7 w-7 flex-shrink-0 rounded-lg" />
 }
 
 export function AppShell({
