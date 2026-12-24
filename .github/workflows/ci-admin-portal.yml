@@ -74,6 +74,28 @@ jobs:
           cache-from: type=gha,scope=titan-admin-console
           cache-to: type=gha,mode=max,scope=titan-admin-console
 
+      # The headers as nginx sends them, which no unit test sees: a location with its own add_header keeps them only by
+      # `merge`, and the render script has to be executable in the image (titan-ops architecture/security-headers.md#security-headers).
+      - name: Load the image for the probe
+        uses: docker/build-push-action@v5
+        with:
+          context: portal
+          file: portal/Dockerfile.admin
+          platforms: linux/amd64
+          load: true
+          tags: portal-probe
+          cache-from: type=gha,scope=titan-admin-console
+
+      - name: Serve the image and probe its headers
+        run: |
+          echo '{"keycloakUrl":"https://auth.example.com/auth","apiBaseUrl":"https://api.example.com"}' > config.json
+          docker run -d --name portal-probe -p 8080:80 -v "$PWD/config.json:/usr/share/nginx/html/config.json:ro" portal-probe
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -fsS -o /dev/null http://localhost:8080/; then break; fi
+            sleep 1
+          done
+          bash portal/scripts/probe-headers.sh http://localhost:8080 https://api.example.com https://auth.example.com
+
   push:
     name: Image push
     runs-on: ubuntu-latest
