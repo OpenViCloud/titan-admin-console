@@ -651,7 +651,25 @@ describe('AdminBackupsPage', () => {
       expect(within(dialog).queryByText('At most 64 characters.')).not.toBeInTheDocument()
     })
 
-    it('takes a volume name of 1 to 100 characters, whatever the characters', async () => {
+    // titan-ops architecture/http-contract.md#input-gate: a name stored before the gate may hold what it now refuses.
+    it.each([
+      ["a'b; DROP TABLE x", 'a-b-DROP-TABLE-x-restored'],
+      ['web--1', 'web-1-restored'],
+      ['--x/*y', 'x-y-restored'],
+      [`${'e'.repeat(90)}-tail`, `${'e'.repeat(90)}-restored`],
+      ['ổ đĩa_1.0', 'ổ-đĩa_1.0-restored'],
+      ['d'.repeat(90) + '😀', `${'d'.repeat(90)}-restored`],
+    ])('suggests for the volume %s a name the control plane takes', async (original, suggested) => {
+      serve([restorableVolume({ name: original })])
+      const user = userEvent.setup()
+      renderPage()
+
+      const dialog = await openRestore(user, original)
+
+      expect(within(dialog).getByLabelText('Name of the new volume')).toHaveValue(suggested)
+    })
+
+    it('checks the length of a volume name in the form, 1 to 100 characters, and leaves its characters to the control plane', async () => {
       const longName = 'd'.repeat(95)
       serve([restorableVolume({ name: longName })])
       const user = userEvent.setup()

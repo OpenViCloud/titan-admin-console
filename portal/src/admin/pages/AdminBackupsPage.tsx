@@ -349,11 +349,15 @@ const VM_NAME_MAX = 64
 const VOLUME_NAME_MAX = 100
 const RESTORED_SUFFIX = '-restored'
 
-// The suggestion is the original's name cut to leave room for the suffix, so it has the shape the control plane takes
-// (the tenant may still have a VM of that name).
+// The suggestion is the original's name cut to leave room for the suffix, in the shape the control plane takes (the tenant
+// may still have a VM of that name). The original may be older than the input gate, so what the gate refuses becomes a dash:
+// its characters, a space (an SQL keyword counts only as a word of its own), and a run of dashes, which the cut and the
+// suffix can also make (titan-ops architecture/http-contract.md#input-gate).
 function suggestedName(item: RestorableItem): string {
   const max = item.kind === 'vm' ? VM_NAME_MAX : VOLUME_NAME_MAX
-  return `${item.name.slice(0, max - RESTORED_SUFFIX.length)}${RESTORED_SUFFIX}`
+  const taken = item.name.replace(/[<>'"`;\\${}|&=/*\s\p{Cc}]/gu, '-').slice(0, max - RESTORED_SUFFIX.length)
+    .replace(/\p{Cs}$/u, '')
+  return `${taken}${RESTORED_SUFFIX}`.replace(/-{2,}/g, '-').replace(/^-/, '')
 }
 
 // The limits the control plane puts on the name of a new VM or volume; undefined when the name can be sent.
