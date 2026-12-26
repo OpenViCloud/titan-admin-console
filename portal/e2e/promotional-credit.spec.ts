@@ -36,7 +36,7 @@ async function login(page: Page, host: string) {
   await username.fill(USERNAME)
   await page.locator('#password, input[name="password"]').first().fill(PASSWORD!)
   await page.locator('#kc-login, button[type="submit"], input[type="submit"]').first().click()
-  await page.waitForURL(new RegExp(host.replace(/^https?:\/\//, '').replace(/\./g, '\\.')), { timeout: 45_000 })
+  await page.waitForURL(new RegExp(host.replace(/^https?:\/\//, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), { timeout: 45_000 })
 }
 
 test.beforeAll(() => {
