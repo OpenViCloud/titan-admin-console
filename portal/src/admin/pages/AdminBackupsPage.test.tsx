@@ -52,7 +52,7 @@ const restorableVolume = (o = {}) => disk({ kind: 'volume', name: 'data-1', reso
 // A time as the page writes it, as the source of a pattern: the day and the hour depend on the time zone the test
 // runs in, and the space before AM/PM on the runtime's locale data.
 const when = (iso: string, lang: 'en' | 'vi' = 'en') =>
-  formatDateTime(iso, lang).replace(/[/.]/g, '\\$&').replace(/\s/g, '\\s')
+  formatDateTime(iso, lang).replace(/[/.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s/g, '\\s')
 
 const restore = (o = {}) => ({
   kind: 'vm', resourceId: '0a1b2c3d-0000-4000-8000-0000000000c1', name: 'web-1-restored', tenantId: tenantA,

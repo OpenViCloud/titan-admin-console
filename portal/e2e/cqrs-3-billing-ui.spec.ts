@@ -29,7 +29,7 @@ async function login(page: Page, host: string, user: string, password: string) {
   await username.fill(user)
   await page.locator('#password, input[name="password"]').first().fill(password)
   await page.locator('#kc-login, button[type="submit"], input[type="submit"]').first().click()
-  await page.waitForURL(new RegExp(new URL(host).host.replace(/\./g, '\\.')), { timeout: 45_000 })
+  await page.waitForURL(new RegExp(new URL(host).host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), { timeout: 45_000 })
   await page.getByRole('navigation').or(page.getByRole('heading').first()).first()
     .waitFor({ state: 'visible', timeout: 45_000 })
 }
