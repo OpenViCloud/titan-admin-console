@@ -71,6 +71,18 @@ describe('AdminVmsPage', () => {
     expect(deleteOf('stopped-1')).toBeEnabled()
   })
 
+  it('Delete comes back by itself once the start has ended', async () => {
+    let status = 'Starting'
+    server.use(
+      http.get('*/v1/admin/vms', () => HttpResponse.json([vm({ status })])),
+      http.get('*/v1/tenants', () => HttpResponse.json([tenant()])),
+    )
+    renderWithProviders(<AdminVmsPage />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled())
+    status = 'Stopped'
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Delete' })).toBeEnabled(), { timeout: 8_000 })
+  }, 10_000)
+
   it('Delete requires typing the exact VM name before confirming', async () => {
     server.use(
       http.get('*/v1/admin/vms', () => HttpResponse.json([vm()])),
