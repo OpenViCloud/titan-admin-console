@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useAdminVms, useDeleteAdminVm, type AdminVm } from '../hooks/useAdminResources'
 import { useAdminTenants } from '../hooks/useAdminTenants'
 import { distinctStatuses, filterAndSort, nextSortDir, type SortDir } from './resourceFilters'
-import { vmLabel } from '@/lib/vmState'
+import { canDeleteVm, vmLabel } from '@/lib/vmState'
 import { StatusFilter, SortByName } from './resourceFilterControls'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
@@ -101,7 +101,7 @@ export function AdminVmsPage() {
                 <TableCell>{vm.ipAddress ?? '—'}</TableCell>
                 <TableCell>{vm.clusterId}</TableCell>
                 <TableCell className="text-right">
-                  <Button variant="destructive" onClick={() => setDeleting(vm)}>{t.common.delete}</Button>
+                  <Button variant="destructive" disabled={!canDeleteVm(vm)} onClick={() => setDeleting(vm)}>{t.common.delete}</Button>
                 </TableCell>
               </TableRow>
             ))}

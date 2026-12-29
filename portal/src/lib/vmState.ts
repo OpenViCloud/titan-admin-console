@@ -32,8 +32,8 @@ const STARTABLE_STATUSES = new Set(['Stopped', 'Frozen'])
 // (its report would find the VM Snapshotting and be dropped). A waiting stop, delete or snapshot would race the command.
 const SNAPSHOT_STATUSES = new Set(['Running', 'Ready', 'Stopped', 'Frozen'])
 const ATTACH_STATUSES = new Set(['Running', 'Ready', 'Stopped', 'Frozen', 'Starting'])
-// A create that may still instantiate, and a snapshot running, are refused by the server, so the button does not offer it.
-const NOT_DELETABLE_STATUSES = new Set(['Creating', 'Deleting', 'Deleted', 'Snapshotting'])
+// The server refuses a delete while a create, start, stop or snapshot waits on its command, so the button does not offer it.
+const NOT_DELETABLE_STATUSES = new Set(['Creating', 'Starting', 'Stopping', 'Deleting', 'Deleted', 'Snapshotting'])
 const WITHOUT_AN_INSTANCE = new Set(['Deleted', 'NotFound', 'Failed'])
 
 /** A request waits on its command: the list keeps refreshing and the badge names the move. */
@@ -62,7 +62,7 @@ export function canStartVm(vm: VmStateFields): boolean {
   return STARTABLE_STATUSES.has(vm.status)
 }
 
-/** Every status but a delete already waiting or done, a snapshot running, and a create still waiting. */
+/** Every status but a delete done, and one where a request still waits on its command. */
 export function canDeleteVm(vm: VmStateFields): boolean {
   return !NOT_DELETABLE_STATUSES.has(vm.status)
 }

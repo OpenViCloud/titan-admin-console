@@ -54,6 +54,23 @@ describe('AdminVmsPage', () => {
     expect(screen.queryByRole('button', { name: /stop|start/i })).not.toBeInTheDocument()
   })
 
+  it('Delete is off while a request waits, and on again at rest', async () => {
+    server.use(
+      http.get('*/v1/admin/vms', () => HttpResponse.json([
+        vm({ id: 'v1', name: 'starting-1', status: 'Starting' }),
+        vm({ id: 'v2', name: 'stopping-1', status: 'Stopping' }),
+        vm({ id: 'v3', name: 'stopped-1', status: 'Stopped' }),
+      ])),
+      http.get('*/v1/tenants', () => HttpResponse.json([tenant()])),
+    )
+    renderWithProviders(<AdminVmsPage />)
+    await waitFor(() => expect(screen.getByText('starting-1')).toBeInTheDocument())
+    const deleteOf = (name: string) => within(screen.getByText(name).closest('tr')!).getByRole('button', { name: 'Delete' })
+    expect(deleteOf('starting-1')).toBeDisabled()
+    expect(deleteOf('stopping-1')).toBeDisabled()
+    expect(deleteOf('stopped-1')).toBeEnabled()
+  })
+
   it('Delete requires typing the exact VM name before confirming', async () => {
     server.use(
       http.get('*/v1/admin/vms', () => HttpResponse.json([vm()])),
