@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { pollWhileVmWaits } from '@/lib/vmState'
 
 // US-A08 — cross-tenant VM/Network read (titan-ops architecture/tenancy-and-admin.md#admin-cross-tenant-read). Not tenant-scoped: backend gates with
 // Roles("platform-admin") and returns every tenant's resources, each carrying tenantId. The
@@ -46,6 +47,7 @@ export function useAdminVms(tenantId?: string) {
       api
         .get<AdminVm[]>('/v1/admin/vms', { params: tenantId ? { tenantId } : undefined })
         .then(r => r.data),
+    refetchInterval: q => pollWhileVmWaits(q.state.data),
   })
 }
 

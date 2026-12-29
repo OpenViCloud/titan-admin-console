@@ -68,9 +68,8 @@ describe('the buttons follow Incus', () => {
     only(['Stopped', 'Frozen'], canStartVm)
   })
 
-  it('Delete from every status but a delete waiting or done, a snapshot running, or a create still waiting', () => {
-    only(['Starting', 'Stopping', 'Running', 'Ready', 'Stopped', 'Frozen', 'Error', 'Unknown', 'NotFound', 'Failed'],
-      canDeleteVm)
+  it('Delete from every status but a delete done, or a request still waiting', () => {
+    only(['Running', 'Ready', 'Stopped', 'Frozen', 'Error', 'Unknown', 'NotFound', 'Failed'], canDeleteVm)
   })
 
   it('snapshot from Running, Ready, Stopped and Frozen; volume attach also from a waiting start', () => {
