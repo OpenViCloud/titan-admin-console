@@ -35,7 +35,8 @@ export function errorCode(error: unknown): string | undefined {
   return isAxiosError(error) ? (error.response?.data as { code?: string } | undefined)?.code : undefined
 }
 
-// The scan deletes a finding whose value was corrected, and gives a changed value a finding with a new id.
+// The scan deletes a finding it does not see again (the row was corrected or deleted), and gives a changed value that
+// still breaks a rule a finding with a new id.
 export function isFindingGone(error: unknown): boolean {
   return errorCode(error) === 'STORED_TEXT_FINDING_NOT_FOUND'
 }

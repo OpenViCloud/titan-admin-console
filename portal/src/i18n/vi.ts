@@ -445,7 +445,7 @@ export const vi: Messages = {
     confirmTitle: 'Đánh dấu phát hiện này là vô hại?',
     confirmBody: 'Chỉ làm sau khi đội vận hành đã đọc giá trị trong cơ sở dữ liệu và thấy nó vô hại. Phát hiện này thôi báo động, và tài khoản của bạn được ghi vào nhật ký quản trị. Nếu giá trị đổi mà vẫn vi phạm luật, nó được báo lại.',
     marked: 'Đã đánh dấu vô hại.',
-    gone: 'Phát hiện này không còn nữa: giá trị đã đổi hoặc đã được sửa. Danh sách đã được đọc lại.',
+    gone: 'Phát hiện này không còn nữa: giá trị đã đổi, hoặc hàng đã được sửa hay xoá.',
     markFailed: 'Không đánh dấu được. Hãy thử lại.',
     rules: {
       'xml-entity': 'Khai báo entity của XML',

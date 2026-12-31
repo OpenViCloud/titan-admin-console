@@ -451,7 +451,7 @@ export const en = {
     confirmTitle: 'Mark this finding harmless?',
     confirmBody: 'Do this only after the operations team has read the value in the database and found it harmless. The finding stops raising alerts, and your account is written to the audit log. If the value changes and still breaks a rule, it is reported again.',
     marked: 'Finding marked harmless.',
-    gone: 'This finding is no longer there: its value changed or was corrected. The list has been read again.',
+    gone: 'This finding is no longer there: its value changed, or its row was corrected or deleted.',
     markFailed: 'Could not mark the finding. Try again.',
     rules: {
       'xml-entity': 'XML entity declaration',
