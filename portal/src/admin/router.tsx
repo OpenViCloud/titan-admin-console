@@ -9,6 +9,7 @@ import { AdminVmsPage } from './pages/AdminVmsPage'
 import { AdminNetworksPage } from './pages/AdminNetworksPage'
 import { AdminClustersPage } from './pages/AdminClustersPage'
 import { AdminBackupsPage } from './pages/AdminBackupsPage'
+import { AdminStoredTextPage } from './pages/AdminStoredTextPage'
 import { AdminAuditLogPage } from './pages/AdminAuditLogPage'
 
 export { RouterProvider }
@@ -28,6 +29,7 @@ export function createAdminRouter() {
         { path: 'backups', element: <AdminBackupsPage /> },
         { path: 'vms', element: <AdminVmsPage /> },
         { path: 'networks', element: <AdminNetworksPage /> },
+        { path: 'stored-text', element: <AdminStoredTextPage /> },
         { path: 'audit-log', element: <AdminAuditLogPage /> },
       ],
     },
