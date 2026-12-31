@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { toast } from 'sonner'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/test/server'
 import { renderWithProviders } from '@/test/renderWithProviders'
@@ -8,7 +9,11 @@ import { en } from '@/i18n/en'
 import { vi as viMessages } from '@/i18n/vi'
 import { AdminStoredTextPage } from './AdminStoredTextPage'
 
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+
 const URL = '*/v1/admin/stored-text-findings'
+
+const ROW_BUTTON = 'Mark harmless: payment_transactions.raw_content, txn-77'
 
 const finding = (o = {}) => ({
   id: 'f1',
@@ -25,10 +30,13 @@ const finding = (o = {}) => ({
 const answer = (o = {}) => ({ openCount: 1, acceptedCount: 0, findings: [finding()], ...o })
 
 describe('AdminStoredTextPage', () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('shows the rule, the place and the row of a finding, and says the value is not shown', async () => {
     server.use(http.get(URL, () => HttpResponse.json(answer())))
     renderWithProviders(<AdminStoredTextPage />)
     const row = (await screen.findByText('SQL: UNION SELECT')).closest('tr')!
+    expect(row).toHaveTextContent(/Dec 31, 2026/)
     expect(within(row).getByText('sql-union-select')).toBeInTheDocument()
     expect(within(row).getByText('payment_transactions.raw_content')).toBeInTheDocument()
     expect(within(row).getByText('txn-77')).toBeInTheDocument()
@@ -42,7 +50,7 @@ describe('AdminStoredTextPage', () => {
       findings: [finding({ rule: null }), finding({ id: 'f2', rule: 'rule-from-later' })],
     }))))
     renderWithProviders(<AdminStoredTextPage />)
-    const row = (await screen.findByText('The rule is recorded on the next pass of the job')).closest('tr')!
+    const row = (await screen.findByText('The rule has not been recorded yet')).closest('tr')!
     expect(within(row).getByText('sql')).toBeInTheDocument()
     expect(screen.getAllByText('rule-from-later')).toHaveLength(2)
   })
@@ -59,7 +67,7 @@ describe('AdminStoredTextPage', () => {
       }),
     )
     renderWithProviders(<AdminStoredTextPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Mark harmless' }))
+    await userEvent.click(await screen.findByRole('button', { name: ROW_BUTTON }))
     const dialog = await screen.findByRole('dialog')
     expect(dialog).toHaveTextContent(/operations team has read the value/)
     expect(dialog).toHaveTextContent('payment_transactions.raw_content · txn-77')
@@ -72,17 +80,56 @@ describe('AdminStoredTextPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('keeps the dialog open when the server refuses', async () => {
+  it('says so and keeps the dialog open when the server fails', async () => {
     server.use(
       http.get(URL, () => HttpResponse.json(answer())),
-      http.post(`${URL}/:id/accept`, () => new HttpResponse(null, { status: 500 })),
+      http.post(`${URL}/:id/accept`, () => HttpResponse.json({ code: 'INTERNAL_ERROR' }, { status: 500 })),
     )
     renderWithProviders(<AdminStoredTextPage />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Mark harmless' }))
-    const button = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mark harmless' })
-    await userEvent.click(button)
-    await waitFor(() => expect(button).toBeEnabled())
+    await userEvent.click(await screen.findByRole('button', { name: ROW_BUTTON }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mark harmless' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      'Could not mark the finding. Try again.', { description: 'INTERNAL_ERROR' }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('reads the list again and closes the dialog when the finding is gone', async () => {
+    let asked = false
+    server.use(
+      http.get(URL, () => HttpResponse.json(asked ? answer({ openCount: 0, findings: [] }) : answer())),
+      http.post(`${URL}/:id/accept`, () => {
+        asked = true
+        return HttpResponse.json({ code: 'STORED_TEXT_FINDING_NOT_FOUND' }, { status: 404 })
+      }),
+    )
+    renderWithProviders(<AdminStoredTextPage />)
+    await userEvent.click(await screen.findByRole('button', { name: ROW_BUTTON }))
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Mark harmless' }))
+    expect(await screen.findByText('No open findings.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/no longer there/))
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('leaves the dialog of another finding open when a late answer comes', async () => {
+    let release = () => {}
+    const held = new Promise<void>(resolve => { release = resolve })
+    server.use(
+      http.get(URL, () => HttpResponse.json(answer({ openCount: 2, findings: [finding(), finding({ id: 'f2', rowKey: 'txn-78' })] }))),
+      http.post(`${URL}/:id/accept`, async () => {
+        await held
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderWithProviders(<AdminStoredTextPage />)
+    await userEvent.click(await screen.findByRole('button', { name: ROW_BUTTON }))
+    const first = await screen.findByRole('dialog')
+    await userEvent.click(within(first).getByRole('button', { name: 'Mark harmless' }))
+    await userEvent.click(within(first).getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: /txn-78/ }))
+    release()
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(screen.getByRole('dialog')).toHaveTextContent('txn-78')
   })
 
   it('lists the accepted findings with their date and no button', async () => {
@@ -91,15 +138,16 @@ describe('AdminStoredTextPage', () => {
       return HttpResponse.json(answer({
         openCount: 0,
         acceptedCount: 1,
-        findings: wantsAccepted ? [finding({ acceptedAt: '2026-12-31T07:00:00Z' })] : [],
+        findings: wantsAccepted ? [finding({ acceptedAt: '2027-01-02T07:00:00Z' })] : [],
       }))
     }))
     renderWithProviders(<AdminStoredTextPage />)
     expect(await screen.findByText('No open findings.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Marked harmless (1)' }))
-    expect(await screen.findByText('txn-77')).toBeInTheDocument()
+    const row = (await screen.findByText('txn-77')).closest('tr')!
+    expect(row).toHaveTextContent(/Jan 2, 2027/)
     expect(screen.getByRole('columnheader', { name: 'Marked harmless on' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Mark harmless' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Mark harmless/ })).not.toBeInTheDocument()
   })
 
   it('says when the list is only the newest part', async () => {
@@ -120,7 +168,7 @@ describe('AdminStoredTextPage', () => {
     expect(await screen.findByText('Thẻ HTML có thể chạy hoặc tải thứ khác')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Chữ đáng ngờ' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Chưa xử lý (1)' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Đánh dấu vô hại' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Đánh dấu vô hại: payment_transactions.raw_content, txn-77' })).toBeInTheDocument()
   })
 
   // rules is a Record, so the compiler does not see a rule missing from one language.

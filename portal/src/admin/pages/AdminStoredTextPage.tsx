@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import {
+  errorCode,
+  isFindingGone,
   useAcceptStoredTextFinding,
   useStoredTextFindings,
   type StoredTextFinding,
@@ -57,7 +59,12 @@ export function AdminStoredTextPage() {
         <FindingsTable data={data.findings} total={accepted ? data.acceptedCount : data.openCount} accepted={accepted} onAccept={setAccepting} />
       )}
 
-      <AcceptDialog finding={accepting} onClose={() => setAccepting(null)} />
+      <AcceptDialog
+        finding={accepting}
+        onClose={() => setAccepting(null)}
+        // An answer can come after the dialog was closed and opened for another finding: that one stays open.
+        onAnswered={asked => setAccepting(current => (current === asked ? null : current))}
+      />
     </div>
   )
 }
@@ -108,7 +115,15 @@ function FindingsTable({ data, total, accepted, onAccept }: {
                 <TableCell className="whitespace-nowrap text-sm">{f.dateTime(finding.firstSeenAt)}</TableCell>
                 <TableCell className="whitespace-nowrap text-sm">
                   {finding.acceptedAt === null
-                    ? <Button variant="outline" onClick={() => onAccept(finding)}>{t.adminStoredText.markHarmless}</Button>
+                    ? (
+                      <Button
+                        variant="outline"
+                        aria-label={t.adminStoredText.markHarmlessRow(`${finding.table}.${finding.column}`, finding.rowKey)}
+                        onClick={() => onAccept(finding)}
+                      >
+                        {t.adminStoredText.markHarmless}
+                      </Button>
+                    )
                     : f.dateTime(finding.acceptedAt)}
                 </TableCell>
               </TableRow>
@@ -120,7 +135,11 @@ function FindingsTable({ data, total, accepted, onAccept }: {
   )
 }
 
-function AcceptDialog({ finding, onClose }: { finding: StoredTextFinding | null; onClose: () => void }) {
+function AcceptDialog({ finding, onClose, onAnswered }: {
+  finding: StoredTextFinding | null
+  onClose: () => void
+  onAnswered: (finding: StoredTextFinding) => void
+}) {
   const t = useT()
   const accept = useAcceptStoredTextFinding()
 
@@ -128,9 +147,14 @@ function AcceptDialog({ finding, onClose }: { finding: StoredTextFinding | null;
     try {
       await accept.mutateAsync(target.id)
       toast.success(t.adminStoredText.marked)
-      onClose()
-    } catch {
-      toast.error(t.adminStoredText.markFailed)
+      onAnswered(target)
+    } catch (error) {
+      if (isFindingGone(error)) {
+        toast.error(t.adminStoredText.gone)
+        onAnswered(target)
+        return
+      }
+      toast.error(t.adminStoredText.markFailed, { description: errorCode(error) })
     }
   }
 
